@@ -3,160 +3,273 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>DRIX PVP — Tactical Market Shooter</title>
+    <title>DRIX PVP — Competitive 3D Browser FPS</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="app">
-      <!-- Main Fullscreen Game Canvas -->
+      <!-- Fullscreen 3D Canvas (Lobby Orbit + Active FPS) -->
       <canvas id="gameCanvas"></canvas>
 
-      <!-- LOBBY / CREATE ROOM OVERLAY -->
-      <div id="lobbyOverlay" class="overlay">
-        <div class="lobby-card">
+      <!-- Damage Vignette -->
+      <div id="damageVignette" class="damage-vignette"></div>
+
+      <!-- MAIN MENU / LOBBY -->
+      <div id="lobbyOverlay" class="lobby-shell">
+        <header class="lobby-nav">
           <div class="brand-row">
             <div class="brand-badge"></div>
             <div>
               <h1 class="game-title">DRIX <span>PVP</span></h1>
-              <p class="subtitle">TACTICAL MARKET ARENA · 2–6 PLAYERS</p>
+              <div class="subtitle">COMPETITIVE 3D ARENA FPS</div>
             </div>
           </div>
+          <nav class="nav-tabs">
+            <button class="nav-tab active" data-tab="play">PLAY</button>
+            <button class="nav-tab" data-tab="loadout">LOADOUT</button>
+            <button class="nav-tab" data-tab="profile">PROFILE</button>
+            <button class="nav-tab" data-tab="leaderboard">LEADERBOARD</button>
+            <button class="nav-tab" data-tab="history">HISTORY</button>
+            <button class="nav-tab" data-tab="settings">SETTINGS</button>
+          </nav>
+          <div class="nav-profile-chip">
+            <span id="navAvatar" class="chip-dot"></span>
+            <div>
+              <b id="navName">AGENT-1</b>
+              <small>LVL <span id="navLvl">1</span></small>
+            </div>
+          </div>
+        </header>
 
-          <div class="lobby-grid">
-            <div class="panel">
-              <div class="panel-label">CREATE / JOIN ROOM</div>
+        <main class="lobby-body">
+          <!-- PLAY TAB -->
+          <section id="tab-play" class="tab-panel active">
+            <div class="play-grid">
+              <div class="glass-card">
+                <div class="panel-label">GAME MODE</div>
+                <div class="mode-grid">
+                  <button class="mode-card active" data-mode="deathmatch">
+                    <b>DEATHMATCH</b>
+                    <span>First to 15 kills · Auto respawn</span>
+                  </button>
+                  <button class="mode-card" data-mode="tdm">
+                    <b>TEAM DEATHMATCH</b>
+                    <span>Blue vs Red · Team scores</span>
+                  </button>
+                  <button class="mode-card" data-mode="ffa">
+                    <b>FREE FOR ALL</b>
+                    <span>Timed 2m · Every agent solo</span>
+                  </button>
+                  <button class="mode-card" data-mode="practice">
+                    <b>PRACTICE MODE</b>
+                    <span>Aim training · Moving bots</span>
+                  </button>
+                </div>
 
-              <label class="field-label">AGENT CALLSIGN</label>
-              <input id="playerNameInput" class="tac-input" type="text" maxlength="12" value="AGENT-1" />
+                <div class="panel-label" style="margin-top:16px">SELECT ARENA</div>
+                <div class="map-grid">
+                  <button class="map-card active" data-map="drx77"><b>DRX-77</b><span>MARKET</span></button>
+                  <button class="map-card" data-map="industrial"><b>INDUSTRIAL</b><span>YARDS</span></button>
+                  <button class="map-card" data-map="desert"><b>DESERT</b><span>OUTPOST</span></button>
+                  <button class="map-card" data-map="neon"><b>NEON CITY</b><span>ROOFTOPS</span></button>
+                </div>
+              </div>
 
-              <div class="row-2">
-                <div>
-                  <label class="field-label">ROOM CODE</label>
-                  <div class="code-box">
-                    <input id="roomCodeInput" class="tac-input" type="text" maxlength="8" value="DRX-77" />
-                    <button id="genCodeBtn" class="mini-btn" title="New Room Code">NEW</button>
+              <div class="glass-card side-play">
+                <div class="panel-label">ROOM SETTINGS</div>
+                <label class="field-label">CALLSIGN</label>
+                <input id="playerNameInput" class="tac-input" type="text" maxlength="12" value="AGENT-1" />
+
+                <div class="row-2">
+                  <div>
+                    <label class="field-label">ROOM CODE</label>
+                    <div class="code-box">
+                      <input id="roomCodeInput" class="tac-input" type="text" maxlength="8" value="DRX-77" />
+                      <button id="genCodeBtn" class="mini-btn">NEW</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="field-label">PLAYERS (2–6)</label>
+                    <div class="stepper">
+                      <button id="decPlayersBtn" class="mini-btn">-</button>
+                      <span id="maxPlayersVal">6</span>
+                      <button id="incPlayersBtn" class="mini-btn">+</button>
+                    </div>
                   </div>
                 </div>
+
+                <div class="lobby-note">
+                  Multiplayer rooms currently run locally against AI agents in browser. Connect a WebSocket backend to enable live remote PvP.
+                </div>
+
+                <button id="deployBtn" class="deploy-btn">PLAY MATCH</button>
+                <button id="practiceBtn" class="sec-btn" style="width:100%">QUICK PRACTICE</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- LOADOUT TAB -->
+          <section id="tab-loadout" class="tab-panel">
+            <div class="glass-card">
+              <div class="panel-label">PRIMARY WEAPON LOADOUT</div>
+              <div id="loadoutGrid" class="loadout-grid"></div>
+            </div>
+          </section>
+
+          <!-- PROFILE TAB -->
+          <section id="tab-profile" class="tab-panel">
+            <div class="glass-card">
+              <div class="panel-label">PLAYER PROFILE</div>
+              <div class="profile-hero">
                 <div>
-                  <label class="field-label">PLAYERS (MIN 2 / MAX 6)</label>
-                  <div class="stepper">
-                    <button id="decPlayersBtn" class="mini-btn">-</button>
-                    <span id="maxPlayersVal">6</span>
-                    <button id="incPlayersBtn" class="mini-btn">+</button>
-                  </div>
+                  <h2 id="profName">AGENT-1</h2>
+                  <div class="subtitle">ID: <span id="profId">DRX-000000</span> · RATING <b id="profRating">1200</b></div>
+                </div>
+                <div class="xp-box">
+                  <span>LEVEL <b id="profLevel">1</b></span>
+                  <div class="xp-track"><div id="profXpFill" class="xp-fill"></div></div>
+                  <small><span id="profXpText">0 / 500</span> XP</small>
                 </div>
               </div>
-
-              <label class="field-label">AGENT COLOR</label>
-              <div id="colorPicker" class="color-picker">
-                <button class="color-swatch active" data-color="#00e5c4" style="background:#00e5c4"></button>
-                <button class="color-swatch" data-color="#ff4655" style="background:#ff4655"></button>
-                <button class="color-swatch" data-color="#ffd166" style="background:#ffd166"></button>
-                <button class="color-swatch" data-color="#8e7dff" style="background:#8e7dff"></button>
-                <button class="color-swatch" data-color="#3fa9f5" style="background:#3fa9f5"></button>
+              <div class="stats-grid">
+                <div><span>MATCHES</span><b id="profMatches">0</b></div>
+                <div><span>WINS</span><b id="profWins">0</b></div>
+                <div><span>KILLS</span><b id="profKills">0</b></div>
+                <div><span>DEATHS</span><b id="profDeaths">0</b></div>
+                <div><span>K/D RATIO</span><b id="profKd">0.00</b></div>
+                <div><span>HEADSHOTS</span><b id="profHs">0</b></div>
+                <div><span>WIN RATE</span><b id="profWr">0%</b></div>
+                <div><span>BEST SCORE</span><b id="profBest">0</b></div>
               </div>
             </div>
+          </section>
 
-            <div class="panel">
-              <div class="panel-label">ROOM ROSTER · <span id="rosterCount">6/6</span></div>
-              <div id="roomSlots" class="room-slots"></div>
-              <div class="controls-mini">
-                <span><b>PC:</b> WASD Move · Mouse Aim · LMB Fire · R Reload · Shift Walk · Q Smoke · E Dash · 1/2/3 Swap · TAB Board</span>
-                <span><b>MOBILE:</b> Dual Touch Joysticks + Action Buttons</span>
+          <!-- LEADERBOARD TAB -->
+          <section id="tab-leaderboard" class="tab-panel">
+            <div class="glass-card">
+              <div class="sb-header">
+                <div class="panel-label" style="margin:0">GLOBAL LEADERBOARD</div>
+                <div class="scope-btns">
+                  <button class="mini-btn active" data-scope="all">ALL-TIME</button>
+                  <button class="mini-btn" data-scope="weekly">WEEKLY</button>
+                </div>
+              </div>
+              <table class="sb-table">
+                <thead>
+                  <tr><th>#</th><th>AGENT</th><th>LVL</th><th>KILLS</th><th>WINS</th><th>K/D</th><th>RATING</th></tr>
+                </thead>
+                <tbody id="lbBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- HISTORY TAB -->
+          <section id="tab-history" class="tab-panel">
+            <div class="glass-card">
+              <div class="panel-label">MATCH HISTORY</div>
+              <table class="sb-table">
+                <thead>
+                  <tr><th>DATE</th><th>MODE</th><th>MAP</th><th>RESULT</th><th>K/D</th><th>ACC</th><th>SCORE</th></tr>
+                </thead>
+                <tbody id="histBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- SETTINGS TAB -->
+          <section id="tab-settings" class="tab-panel">
+            <div class="glass-card settings-grid">
+              <div>
+                <div class="panel-label">GRAPHICS & PERFORMANCE</div>
+                <label class="field-label">QUALITY PRESET</label>
+                <select id="setGraphics" class="tac-input">
+                  <option value="low">LOW (FASTEST)</option>
+                  <option value="medium">MEDIUM</option>
+                  <option value="high">HIGH</option>
+                  <option value="ultra">ULTRA</option>
+                </select>
+                <label class="field-label">FIELD OF VIEW (<span id="valFov">75</span>°)</label>
+                <input id="setFov" type="range" min="60" max="100" value="75" class="tac-range" />
+                <label class="check-row"><input id="setFps" type="checkbox" checked /> SHOW FPS COUNTER</label>
+                <label class="check-row"><input id="setShadows" type="checkbox" checked /> REAL-TIME SHADOWS</label>
+                <label class="check-row"><input id="setShake" type="checkbox" checked /> WEAPON CAMERA SHAKE</label>
+                <label class="check-row"><input id="setMobileHud" type="checkbox" /> ENABLE MOBILE TOUCH CONTROLS</label>
+              </div>
+              <div>
+                <div class="panel-label">CONTROLS & AUDIO</div>
+                <label class="field-label">MOUSE SENSITIVITY (<span id="valSens">1.0</span>)</label>
+                <input id="setSens" type="range" min="0.2" max="3" step="0.1" value="1" class="tac-range" />
+                <label class="field-label">MOBILE SENSITIVITY (<span id="valMobSens">1.0</span>)</label>
+                <input id="setMobSens" type="range" min="0.3" max="3" step="0.1" value="1" class="tac-range" />
+                <label class="field-label">MASTER VOLUME (<span id="valVol">85</span>%)</label>
+                <input id="setMasterVol" type="range" min="0" max="100" value="85" class="tac-range" />
+                <label class="field-label">SFX VOLUME (<span id="valSfx">90</span>%)</label>
+                <input id="setSfxVol" type="range" min="0" max="100" value="90" class="tac-range" />
+                <label class="field-label">CROSSHAIR COLOR</label>
+                <input id="setChColor" type="color" value="#00e5c4" class="tac-color" />
               </div>
             </div>
-          </div>
-
-          <div class="lobby-actions">
-            <button id="deployBtn" class="deploy-btn">DEPLOY TO MARKET</button>
-            <button id="lobbyMobileToggle" class="sec-btn">MOBILE HUD: AUTO</button>
-          </div>
-        </div>
+          </section>
+        </main>
       </div>
 
       <!-- IN-GAME HUD -->
       <div id="hud" class="hud hidden">
-        <!-- Top-Left Minimap -->
         <div class="minimap-wrap">
-          <div class="minimap-header">MARKET <span id="hudRoomCode">DRX-77</span></div>
+          <div class="minimap-header"><span id="hudMapName">DRX-77</span> <span id="hudFps">60 FPS</span></div>
           <canvas id="minimapCanvas" width="168" height="112"></canvas>
         </div>
 
-        <!-- Top-Center Match Bar -->
         <div class="top-bar">
-          <div class="stat-pill">
-            <span class="lbl">LVL</span>
-            <span id="hudLevel" class="val accent">1</span>
-          </div>
-          <div class="timer-pill">
-            <span id="hudTimer">01:30</span>
-          </div>
-          <div class="stat-pill">
-            <span class="lbl">HOSTILES</span>
-            <span id="hudEnemies" class="val danger">5</span>
-          </div>
-          <div class="stat-pill">
-            <span class="lbl">SCORE</span>
-            <span id="hudScore" class="val">0</span>
-          </div>
+          <div class="stat-pill"><span class="lbl">BLUE</span><span id="hudBlue" class="val accent">0</span></div>
+          <div class="timer-pill"><span id="hudTimer">02:00</span></div>
+          <div class="stat-pill"><span class="lbl">KILLS</span><span id="hudKills" class="val">0/15</span></div>
+          <div class="stat-pill"><span class="lbl">SCORE</span><span id="hudScore" class="val danger">0</span></div>
         </div>
 
-        <!-- Top-Right Utilities & Kill Feed -->
         <div class="top-right">
           <div class="util-btns">
-            <button id="btnScoreboard" class="icon-btn" title="Scoreboard (TAB)">TAB</button>
-            <button id="btnMobileHud" class="icon-btn" title="Toggle Touch Controls">TOUCH</button>
-            <button id="btnMute" class="icon-btn" title="Mute Audio">SFX</button>
-            <button id="btnExit" class="icon-btn danger-hover" title="Return to Lobby">EXIT</button>
+            <button id="btnScoreboard" class="icon-btn">TAB</button>
+            <button id="btnMute" class="icon-btn">SFX</button>
+            <button id="btnExit" class="icon-btn danger-hover">EXIT</button>
           </div>
           <div id="killFeed" class="kill-feed"></div>
         </div>
 
-        <!-- Round / Level Banner -->
         <div id="banner" class="banner hidden">
-          <div id="bannerTitle" class="banner-title">LEVEL 1</div>
-          <div id="bannerSub" class="banner-sub">ELIMINATE 5 HOSTILES</div>
+          <div id="bannerTitle" class="banner-title">DEPLOYED</div>
+          <div id="bannerSub" class="banner-sub">DRX-77</div>
         </div>
 
-        <!-- 3D First-Person Crosshair -->
-        <div class="crosshair" aria-hidden="true">
+        <!-- Center Crosshair + Hitmarker -->
+        <div id="crosshair" class="crosshair" aria-hidden="true">
           <span class="ch-line ch-top"></span>
           <span class="ch-line ch-bottom"></span>
           <span class="ch-line ch-left"></span>
           <span class="ch-line ch-right"></span>
           <span class="ch-dot"></span>
+          <span id="hitMarker" class="hit-marker hidden"></span>
         </div>
 
-        <!-- Bottom Tactical HUD -->
         <div class="bottom-hud">
           <div class="vital-box">
             <div class="vital-nums">
-              <span class="shield-val">🛡 <b id="hudShield">25</b></span>
+              <span class="shield-val">ARMOR <b id="hudShield">50</b></span>
               <span class="hp-val"><b id="hudHp">100</b></span>
             </div>
-            <div class="hp-bar-track">
-              <div id="hudHpBar" class="hp-bar-fill"></div>
-            </div>
+            <div class="hp-bar-track"><div id="hudHpBar" class="hp-bar-fill"></div></div>
           </div>
 
           <div class="abilities-box">
-            <button id="abilitySmokeBtn" class="ability-btn">
-              <span class="key-tag">Q</span>
-              <span class="ab-name">SMOKE</span>
-              <span id="cdSmoke" class="ab-cd"></span>
-            </button>
-            <button id="abilityDashBtn" class="ability-btn">
-              <span class="key-tag">E</span>
-              <span class="ab-name">DASH</span>
-              <span id="cdDash" class="ab-cd"></span>
-            </button>
+            <button id="abilitySmokeBtn" class="ability-btn"><span class="key-tag">Q</span><span class="ab-name">SMOKE</span><span id="cdSmoke" class="ab-cd"></span></button>
+            <button id="abilityDashBtn" class="ability-btn"><span class="key-tag">E</span><span class="ab-name">DASH</span><span id="cdDash" class="ab-cd"></span></button>
           </div>
 
           <div class="weapon-box">
             <div class="weapon-slots">
-              <button class="wslot active" data-w="rifle">1</button>
-              <button class="wslot" data-w="pistol">2</button>
-              <button class="wslot" data-w="knife">3</button>
+              <button class="wslot active" data-slot="1">1</button>
+              <button class="wslot" data-slot="2">2</button>
+              <button class="wslot" data-slot="3">3</button>
             </div>
             <div class="ammo-readout">
               <span id="hudWeaponName" class="w-name">VANDAL-X</span>
@@ -172,40 +285,35 @@
           <div class="sb-header">
             <div>
               <h2>DRIX PVP · SCOREBOARD</h2>
-              <p>ROOM <span id="sbRoomCode">DRX-77</span> · MARKET · LEVEL <span id="sbLevel">1</span></p>
+              <p id="sbMeta">ROOM DRX-77</p>
             </div>
             <button id="closeScoreboardBtn" class="mini-btn">CLOSE</button>
           </div>
           <table class="sb-table">
-            <thead>
-              <tr>
-                <th>AGENT</th>
-                <th>STATUS</th>
-                <th>K</th>
-                <th>D</th>
-                <th>HS</th>
-                <th>SCORE</th>
-                <th>PING</th>
-              </tr>
-            </thead>
+            <thead><tr><th>AGENT</th><th>TEAM</th><th>K</th><th>D</th><th>HS</th><th>SCORE</th><th>PING</th></tr></thead>
             <tbody id="sbBody"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- GAME OVER OVERLAY -->
+      <!-- MATCH OVER OVERLAY -->
       <div id="gameOverOverlay" class="overlay hidden">
         <div class="gameover-card">
-          <div id="goReason" class="go-tag">ELIMINATED</div>
+          <div id="goResult" class="go-tag">VICTORY</div>
           <h2 class="go-title">MATCH OVER</h2>
           <div class="go-stats">
             <div><span>SCORE</span><b id="goScore">0</b></div>
-            <div><span>BEST</span><b id="goBest">0</b></div>
-            <div><span>LEVEL</span><b id="goLevel">1</b></div>
             <div><span>KILLS</span><b id="goKills">0</b></div>
+            <div><span>DEATHS</span><b id="goDeaths">0</b></div>
+            <div><span>HS</span><b id="goHs">0</b></div>
+            <div><span>ACCURACY</span><b id="goAcc">0%</b></div>
+            <div><span>TIME</span><b id="goTime">0s</b></div>
+            <div><span>XP +</span><b id="goXp">0</b></div>
+            <div><span>BEST</span><b id="goBest">0</b></div>
           </div>
           <div class="go-actions">
             <button id="playAgainBtn" class="deploy-btn">PLAY AGAIN</button>
+            <button id="goBoardBtn" class="sec-btn">BOARD</button>
             <button id="backLobbyBtn" class="sec-btn">LOBBY</button>
           </div>
         </div>
@@ -213,18 +321,15 @@
 
       <!-- MOBILE TOUCH CONTROLS -->
       <div id="mobileControls" class="mobile-controls hidden">
-        <div id="moveJoy" class="joystick left-joy">
-          <div class="joy-thumb"></div>
-        </div>
-        <div id="aimJoy" class="joystick right-joy">
-          <div class="joy-thumb aim-thumb"></div>
-        </div>
+        <div id="moveJoy" class="joystick left-joy"><div class="joy-thumb"></div></div>
+        <div id="lookArea" class="look-area"></div>
         <div class="touch-actions">
           <button id="tBtnFire" class="t-btn fire">FIRE</button>
-          <button id="tBtnReload" class="t-btn">R</button>
-          <button id="tBtnDash" class="t-btn">DASH</button>
-          <button id="tBtnSmoke" class="t-btn">SMK</button>
-          <button id="tBtnSwap" class="t-btn">SWAP</button>
+          <button id="tBtnJump" class="t-btn">JMP</button>
+          <button id="tBtnCrouch" class="t-btn">CRH</button>
+          <button id="tBtnReload" class="t-btn">RLD</button>
+          <button id="tBtnSprint" class="t-btn">SPR</button>
+          <button id="tBtnSwap" class="t-btn">SWP</button>
         </div>
       </div>
     </div>

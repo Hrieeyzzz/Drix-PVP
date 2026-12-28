@@ -335,48 +335,134 @@ export class GameEngine {
 
   _createBotMesh(colorHex, isAlly = false) {
     const group = new THREE.Group();
-    const vestMat = new THREE.MeshLambertMaterial({ color: 0x1a2530 });
-    const accentMat = new THREE.MeshLambertMaterial({ color: colorHex });
-    const visorMat = new THREE.MeshBasicMaterial({ color: isAlly ? 0x00e5c4 : 0xff4655 });
 
-    const legGeo = new THREE.BoxGeometry(0.24, 0.72, 0.24);
-    const legL = new THREE.Mesh(legGeo, vestMat);
-    legL.position.set(-0.16, 0.36, 0);
-    const legR = new THREE.Mesh(legGeo, vestMat);
-    legR.position.set(0.16, 0.36, 0);
+    // Low-poly PBR materials (MeshStandardMaterial)
+    const fabricMat = new THREE.MeshStandardMaterial({
+      color: 0x1a2530,
+      roughness: 0.82,
+      metalness: 0.12,
+      flatShading: true,
+    });
+    const plateMat = new THREE.MeshStandardMaterial({
+      color: 0x2c3b4a,
+      roughness: 0.32,
+      metalness: 0.78,
+      flatShading: true,
+    });
+    const accentMat = new THREE.MeshStandardMaterial({
+      color: colorHex,
+      roughness: 0.38,
+      metalness: 0.55,
+      flatShading: true,
+    });
+    const bootMat = new THREE.MeshStandardMaterial({
+      color: 0x11171f,
+      roughness: 0.92,
+      metalness: 0.08,
+      flatShading: true,
+    });
+    const gunMat = new THREE.MeshStandardMaterial({
+      color: 0x3b4856,
+      roughness: 0.26,
+      metalness: 0.86,
+      flatShading: true,
+    });
+    const visorMat = new THREE.MeshStandardMaterial({
+      color: isAlly ? 0x00e5c4 : 0xff4655,
+      emissive: isAlly ? 0x00e5c4 : 0xff4655,
+      emissiveIntensity: 1.5,
+      roughness: 0.15,
+      metalness: 0.9,
+      flatShading: true,
+    });
+
+    // Legs + armored boots
+    const legGeo = new THREE.BoxGeometry(0.24, 0.58, 0.24);
+    const bootGeo = new THREE.BoxGeometry(0.26, 0.16, 0.32);
+    const legL = new THREE.Group();
+    const lShin = new THREE.Mesh(legGeo, fabricMat);
+    lShin.position.set(0, -0.29, 0);
+    const lBoot = new THREE.Mesh(bootGeo, bootMat);
+    lBoot.position.set(0, -0.62, 0.04);
+    legL.add(lShin, lBoot);
+    legL.position.set(-0.16, 0.7, 0);
+
+    const legR = new THREE.Group();
+    const rShin = new THREE.Mesh(legGeo, fabricMat);
+    rShin.position.set(0, -0.29, 0);
+    const rBoot = new THREE.Mesh(bootGeo, bootMat);
+    rBoot.position.set(0, -0.62, 0.04);
+    legR.add(rShin, rBoot);
+    legR.position.set(0.16, 0.7, 0);
     group.add(legL, legR);
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.36), vestMat);
+    // Torso / Ballistic Vest + Metallic Chest Plate
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.36), fabricMat);
     torso.position.set(0, 1.08, 0);
     torso.castShadow = true;
     torso.userData.isHead = false;
     group.add(torso);
 
+    const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.41), plateMat);
+    chestPlate.position.set(0, 1.12, 0);
+    chestPlate.userData.isHead = false;
+    group.add(chestPlate);
+
+    // Shoulder Pauldrons
+    const padGeo = new THREE.BoxGeometry(0.22, 0.22, 0.38);
+    const padL = new THREE.Mesh(padGeo, accentMat);
+    padL.position.set(-0.38, 1.32, 0);
+    padL.castShadow = true;
+    const padR = new THREE.Mesh(padGeo, accentMat);
+    padR.position.set(0.38, 1.32, 0);
+    padR.castShadow = true;
+    group.add(padL, padR);
+
+    // Tactical Arms
+    const armGeo = new THREE.BoxGeometry(0.16, 0.44, 0.16);
+    const armL = new THREE.Mesh(armGeo, fabricMat);
+    armL.position.set(-0.34, 1.02, 0.14);
+    armL.rotation.x = -0.65;
+    const armR = new THREE.Mesh(armGeo, fabricMat);
+    armR.position.set(0.34, 1.02, 0.16);
+    armR.rotation.x = -0.85;
+    group.add(armL, armR);
+
+    // Head / Low-Poly Tactical Helmet (HEADSHOT HITBOX)
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), accentMat);
     head.position.set(0, 1.66, 0);
     head.castShadow = true;
     head.userData.isHead = true;
     group.add(head);
 
+    const helmetRim = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.46), plateMat);
+    helmetRim.position.set(0, 1.84, 0);
+    helmetRim.userData.isHead = true;
+    group.add(helmetRim);
+
+    // Glowing Emissive Visor
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.08), visorMat);
     visor.position.set(0, 1.68, 0.2);
     visor.userData.isHead = true;
     group.add(visor);
 
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.65), new THREE.MeshLambertMaterial({ color: 0x3b4856 }));
-    gun.position.set(0.28, 1.12, 0.42);
+    // PBR Rifle held in front
+    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.68), gunMat);
+    gun.position.set(0.28, 1.12, 0.44);
+    gun.castShadow = true;
     group.add(gun);
 
+    // Floating overhead HP bar
     const hpBg = new THREE.Mesh(
       new THREE.PlaneGeometry(0.75, 0.1),
       new THREE.MeshBasicMaterial({ color: 0x0f1923, side: THREE.DoubleSide })
     );
-    hpBg.position.set(0, 2.15, 0);
+    hpBg.position.set(0, 2.22, 0);
     const hpFill = new THREE.Mesh(
       new THREE.PlaneGeometry(0.71, 0.07),
       new THREE.MeshBasicMaterial({ color: isAlly ? 0x00e5c4 : 0xff4655, side: THREE.DoubleSide })
     );
-    hpFill.position.set(0, 2.15, 0.01);
+    hpFill.position.set(0, 2.22, 0.01);
     group.add(hpBg, hpFill);
 
     return { group, head, torso, legL, legR, hpFill };

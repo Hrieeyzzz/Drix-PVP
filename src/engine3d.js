@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { MAP_W, MAP_H, MAPS, resolveCircleObstacles, hasLineOfSight } from './data/maps.js';
 import { WEAPONS } from './data/weapons.js';
+import { createConcreteFloorPBR, createWallPBR, createContainerPBR, createCratePBR } from './data/textures.js';
 import { sfx } from './audio.js';
 
 const WORLD_SCALE = 1 / 20;
@@ -120,10 +122,22 @@ export class GameEngine {
     this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 180);
     this.scene.add(this.camera);
 
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false });
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.BasicShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+
+    // Real-time PBR environment reflections
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+
+    // Dynamic muzzle flash light
+    this.muzzleLight = new THREE.PointLight(0xffb84d, 0, 12);
+    this.muzzleLight.position.set(0.28, -0.15, -1.2);
+    this.camera.add(this.muzzleLight);
 
     this.hemiLight = new THREE.HemisphereLight(0xfff4e0, 0x3b4a59, 0.95);
     this.scene.add(this.hemiLight);
@@ -165,47 +179,38 @@ export class GameEngine {
     this.sunLight.color.setHex(map.sunColor);
     this.sunLight.intensity = map.sunIntensity;
 
-    // Floor texture
-    const floorTex = makePixelTexture((ctx) => {
-      ctx.fillStyle = map.floorBase;
-      ctx.fillRect(0, 0, 64, 64);
-      for (let y = 0; y < 64; y += 16) {
-        const off = (y / 16) % 2 === 0 ? 0 : 16;
-        for (let x = -16; x < 64; x += 32) {
-          ctx.fillStyle = (x + y) % 32 === 0 ? map.floorAlt : map.floorBase;
-          ctx.fillRect(x + off + 1, y + 1, 30, 14);
-          ctx.fillStyle = 'rgba(0,0,0,0.12)';
-          ctx.fillRect(x + off, y, 32, 1);
-        }
-      }
-    }, 64, 64, 18, 12);
-
+    // Procedural PBR floor texture (Albedo + Bump)
+    const floorPBR = createConcreteFloorPBR(map.floorBase, map.floorAlt, 14, 10);
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(MAP_W * WORLD_SCALE, MAP_H * WORLD_SCALE),
-      new THREE.MeshLambertMaterial({ map: floorTex })
+      new THREE.MeshStandardMaterial({
+        map: floorPBR.map,
+        bumpMap: floorPBR.bumpMap,
+        bumpScale: 0.04,
+        roughness: map.id === 'neon' ? 0.35 : 0.85,
+        metalness: map.id === 'neon' ? 0.45 : 0.05,
+      })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     this.mapGroup.add(floor);
 
-    const wallTex = makePixelTexture((ctx) => {
-      ctx.fillStyle = map.wallTop;
-      ctx.fillRect(0, 0, 64, 48);
-      ctx.fillStyle = '#25313e';
-      ctx.fillRect(0, 48, 64, 16);
-      ctx.fillStyle = map.wallTrim;
-      ctx.fillRect(0, 46, 64, 3);
-    }, 64, 64, 1, 1);
-
-    const crateTex = makePixelTexture((ctx) => {
-      ctx.fillStyle = map.id === 'neon' ? '#1f293d' : '#7e5534';
-      ctx.fillRect(0, 0, 32, 32);
-      ctx.fillStyle = map.id === 'neon' ? '#2c3a57' : '#996a42';
-      ctx.fillRect(2, 2, 28, 28);
-      ctx.strokeStyle = map.id === 'neon' ? '#00e5c4' : '#4a311d';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(2, 2, 28, 28);
-    }, 32, 32, 1, 1);
+    const wallPBR = createWallPBR(map.wallTop, map.wallTrim);
+    const cratePBR = createCratePBR(map.id === 'neon');
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: wallPBR.map,
+      bumpMap: wallPBR.bumpMap,
+      bumpScale: 0.05,
+      roughness: 0.78,
+      metalness: 0.14,
+    });
+    const crateMat = new THREE.MeshStandardMaterial({
+      map: cratePBR.map,
+      bumpMap: cratePBR.bumpMap,
+      bumpScale: 0.06,
+      roughness: map.id === 'neon' ? 0.4 : 0.82,
+      metalness: map.id === 'neon' ? 0.55 : 0.08,
+    });
 
     for (const obs of map.obstacles) {
       const w = obs.w * WORLD_SCALE;
@@ -215,10 +220,7 @@ export class GameEngine {
 
       if (obs.type === 'wall') {
         const h = 4.2;
-        const mesh = new THREE.Mesh(
-          new THREE.BoxGeometry(w, h, d),
-          new THREE.MeshLambertMaterial({ map: wallTex })
-        );
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
         mesh.position.set(cx, h / 2, cz);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
@@ -226,10 +228,7 @@ export class GameEngine {
         this.mapMeshes.push(mesh);
       } else if (obs.type === 'crate') {
         const h = 1.65;
-        const mesh = new THREE.Mesh(
-          new THREE.BoxGeometry(w, h, d),
-          new THREE.MeshLambertMaterial({ map: crateTex })
-        );
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), crateMat);
         mesh.position.set(cx, h / 2, cz);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
@@ -237,9 +236,16 @@ export class GameEngine {
         this.mapMeshes.push(mesh);
       } else if (obs.type === 'container') {
         const h = 2.9;
+        const cPBR = createContainerPBR(obs.color || '#b3392e');
         const mesh = new THREE.Mesh(
           new THREE.BoxGeometry(w, h, d),
-          new THREE.MeshLambertMaterial({ color: obs.color || 0xc0392b })
+          new THREE.MeshStandardMaterial({
+            map: cPBR.map,
+            bumpMap: cPBR.bumpMap,
+            bumpScale: 0.08,
+            roughness: 0.42,
+            metalness: 0.68,
+          })
         );
         mesh.position.set(cx, h / 2, cz);
         mesh.castShadow = true;
@@ -249,7 +255,7 @@ export class GameEngine {
       } else if (obs.type === 'stall') {
         const counter = new THREE.Mesh(
           new THREE.BoxGeometry(w, 1.15, d),
-          new THREE.MeshLambertMaterial({ color: 0x5c3d24 })
+          crateMat
         );
         counter.position.set(cx, 0.575, cz);
         counter.castShadow = true;
@@ -265,7 +271,7 @@ export class GameEngine {
         }, 64, 32, 1, 1);
         const awning = new THREE.Mesh(
           new THREE.BoxGeometry(w + 0.4, 0.16, d + 0.6),
-          new THREE.MeshLambertMaterial({ map: awningTex })
+          new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.85, metalness: 0.05 })
         );
         awning.position.set(cx, 3.05, cz);
         awning.rotation.x = 0.08;
@@ -845,6 +851,7 @@ export class GameEngine {
     if (this.muzzleTimer > 0) {
       this.muzzleTimer -= dt;
       this.muzzleFlash.visible = this.muzzleTimer > 0;
+      if (this.muzzleLight) this.muzzleLight.intensity = this.muzzleTimer > 0 ? 4.5 : 0;
     }
 
     if (this.mode !== 'practice') {

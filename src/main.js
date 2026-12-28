@@ -428,8 +428,10 @@ const bindHold = (id, on, off) => {
   el.addEventListener('touchcancel', off);
 };
 bindHold('tBtnFire', () => (engine.touchFire = true), () => (engine.touchFire = false));
+bindHold('tBtnFireL', () => (engine.touchFire = true), () => (engine.touchFire = false));
 bindHold('tBtnSprint', () => (engine.touchSprint = true), () => (engine.touchSprint = false));
 bindHold('tBtnCrouch', () => (engine.touchCrouch = true), () => (engine.touchCrouch = false));
+$('tBtnAds').addEventListener('touchstart', (e) => { e.preventDefault(); engine.ads = !engine.ads; }, { passive: false });
 $('tBtnJump').addEventListener('touchstart', (e) => { e.preventDefault(); if (engine.grounded) { engine.velY = 6.4; engine.grounded = false; } }, { passive: false });
 $('tBtnReload').addEventListener('click', () => engine.reloadWeapon());
 $('tBtnSwap').addEventListener('click', () => {

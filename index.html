@@ -319,17 +319,25 @@
         </div>
       </div>
 
-      <!-- MOBILE TOUCH CONTROLS -->
+      <!-- MOBILE TOUCH CONTROLS (PUBG / Free Fire Style) -->
       <div id="mobileControls" class="mobile-controls hidden">
-        <div id="moveJoy" class="joystick left-joy"><div class="joy-thumb"></div></div>
+        <!-- Left Side: Auto-Sprint + Left Fire + Virtual Joystick -->
+        <button id="tBtnSprint" class="ff-btn ff-sprint">RUN</button>
+        <button id="tBtnFireL" class="ff-btn ff-fire-left">FIRE</button>
+        <div id="moveJoy" class="joystick left-joy">
+          <div class="joy-ring"></div>
+          <div class="joy-thumb"></div>
+        </div>
+
+        <!-- Right Side: Camera Look Area + Radial Action Buttons -->
         <div id="lookArea" class="look-area"></div>
-        <div class="touch-actions">
-          <button id="tBtnFire" class="t-btn fire">FIRE</button>
-          <button id="tBtnJump" class="t-btn">JMP</button>
-          <button id="tBtnCrouch" class="t-btn">CRH</button>
-          <button id="tBtnReload" class="t-btn">RLD</button>
-          <button id="tBtnSprint" class="t-btn">SPR</button>
-          <button id="tBtnSwap" class="t-btn">SWP</button>
+        <div class="ff-cluster">
+          <button id="tBtnFire" class="ff-btn ff-fire">FIRE</button>
+          <button id="tBtnAds" class="ff-btn ff-ads">ADS</button>
+          <button id="tBtnJump" class="ff-btn ff-jump">JMP</button>
+          <button id="tBtnCrouch" class="ff-btn ff-crouch">CRH</button>
+          <button id="tBtnReload" class="ff-btn ff-reload">RLD</button>
+          <button id="tBtnSwap" class="ff-btn ff-swap">SWP</button>
         </div>
       </div>
     </div>

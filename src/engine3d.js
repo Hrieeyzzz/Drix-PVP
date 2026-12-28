@@ -279,39 +279,130 @@ export class GameEngine {
     this.camera.add(this.viewmodel);
     this.weaponModels = {};
 
+    const steelMat = (color = 0x2b3642) =>
+      new THREE.MeshStandardMaterial({ color, roughness: 0.28, metalness: 0.85, flatShading: true });
+    const polymerMat = (color = 0x1a2028) =>
+      new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.12, flatShading: true });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a22, roughness: 0.68, metalness: 0.08, flatShading: true });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0x9fb0c2, roughness: 0.18, metalness: 0.94, flatShading: true });
+
     const buildGun = (cfg) => {
       const g = new THREE.Group();
-      const bodyMat = new THREE.MeshLambertMaterial({ color: cfg.color });
-      const darkMat = new THREE.MeshLambertMaterial({ color: 0x1a222b });
-      const accMat = new THREE.MeshBasicMaterial({ color: cfg.accent });
+      const bodyM = steelMat(cfg.color);
+      const darkM = polymerMat(0x161c23);
+      const accM = new THREE.MeshStandardMaterial({
+        color: cfg.accent,
+        emissive: cfg.accent,
+        emissiveIntensity: 1.1,
+        roughness: 0.25,
+        metalness: 0.7,
+        flatShading: true,
+      });
 
       if (cfg.id === 'knife') {
-        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.16), accMat);
-        handle.position.set(0, 0, -0.1);
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.055, 0.28), bodyMat);
-        blade.position.set(0, 0.01, -0.3);
-        g.add(handle, blade);
+        const pommel = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.055, 0.04), darkM);
+        pommel.position.set(0, 0, -0.02);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.048, 0.15), accM);
+        handle.position.set(0, 0, -0.11);
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.068, 0.02), chromeMat);
+        guard.position.set(0, 0, -0.19);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.05, 0.3), chromeMat);
+        blade.position.set(0, 0.01, -0.35);
+        g.add(pommel, handle, guard, blade);
         g.position.set(0.28, -0.24, -0.28);
-        g.rotation.y = 0.25;
+        g.rotation.y = 0.24;
       } else {
-        const len = cfg.id === 'sniper' ? 0.85 : cfg.id === 'pistol' ? 0.34 : cfg.id === 'smg' ? 0.44 : 0.56;
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.11, len), bodyMat);
-        body.position.set(0, 0, -len * 0.45);
-        g.add(body);
+        const isSniper = cfg.id === 'sniper';
+        const isPistol = cfg.id === 'pistol';
+        const isShotgun = cfg.id === 'shotgun';
+        const isSmg = cfg.id === 'smg';
+        const isPhantom = cfg.id === 'phantom';
 
-        const barrelLen = cfg.id === 'sniper' ? 0.48 : cfg.id === 'phantom' ? 0.34 : cfg.id === 'pistol' ? 0.08 : 0.28;
-        const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, barrelLen), darkMat);
-        barrel.position.set(0, 0.02, -len * 0.9 - barrelLen * 0.4);
+        const len = isSniper ? 0.72 : isPistol ? 0.3 : isSmg ? 0.4 : isShotgun ? 0.56 : 0.52;
+
+        // Main receiver
+        const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.115, len), bodyM);
+        receiver.position.set(0, 0, -len * 0.42);
+        g.add(receiver);
+
+        // Top Picatinny rail
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.022, len * 0.88), darkM);
+        rail.position.set(0, 0.068, -len * 0.44);
+        g.add(rail);
+
+        // Ejection port / bolt highlight
+        const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.036, 0.1), chromeMat);
+        bolt.position.set(0.05, 0.018, -len * 0.35);
+        g.add(bolt);
+
+        // Angled pistol grip
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.15, 0.07), darkM);
+        grip.position.set(0, -0.1, -0.06);
+        grip.rotation.x = 0.32;
+        g.add(grip);
+
+        // Buttstock (for rifles / sniper / shotgun)
+        if (!isPistol) {
+          const stock = new THREE.Mesh(
+            new THREE.BoxGeometry(0.072, 0.105, isSniper ? 0.28 : 0.22),
+            cfg.id === 'vandal' ? woodMat : darkM
+          );
+          stock.position.set(0, -0.02, 0.12);
+          g.add(stock);
+        }
+
+        // Handguard / Shroud
+        if (!isPistol) {
+          const hgLen = isSniper ? 0.36 : isShotgun ? 0.28 : 0.24;
+          const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.088, hgLen), darkM);
+          handguard.position.set(0, -0.005, -len * 0.85 - hgLen * 0.22);
+          g.add(handguard);
+        }
+
+        // Barrel + Muzzle Brake / Suppressor
+        const bLen = isSniper ? 0.56 : isPhantom ? 0.34 : isPistol ? 0.1 : isShotgun ? 0.32 : 0.28;
+        const barrel = new THREE.Mesh(new THREE.BoxGeometry(isShotgun ? 0.052 : 0.036, isShotgun ? 0.052 : 0.036, bLen), chromeMat);
+        barrel.position.set(0, 0.022, -len * 0.9 - bLen * 0.45);
         g.add(barrel);
 
-        const mag = new THREE.Mesh(new THREE.BoxGeometry(0.05, cfg.id === 'shotgun' ? 0.08 : 0.17, 0.08), darkMat);
-        mag.position.set(0, -0.12, -len * 0.5);
-        mag.rotation.x = 0.18;
-        g.add(mag);
+        const muzzle = new THREE.Mesh(
+          new THREE.BoxGeometry(isPhantom ? 0.058 : 0.054, isPhantom ? 0.058 : 0.054, isPhantom ? 0.18 : 0.07),
+          darkM
+        );
+        muzzle.position.set(0, 0.022, -len * 0.9 - bLen * 0.95);
+        g.add(muzzle);
 
-        const optic = new THREE.Mesh(new THREE.BoxGeometry(0.045, cfg.id === 'sniper' ? 0.065 : 0.04, cfg.id === 'sniper' ? 0.18 : 0.07), accMat);
-        optic.position.set(0, 0.09, -len * 0.25);
-        g.add(optic);
+        // Magazine (unique per weapon)
+        if (isShotgun) {
+          const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.08, 8), darkM);
+          drum.rotation.z = Math.PI / 2;
+          drum.position.set(0, -0.1, -len * 0.48);
+          g.add(drum);
+        } else if (!isPistol) {
+          const mag = new THREE.Mesh(
+            new THREE.BoxGeometry(0.048, isSmg ? 0.19 : 0.17, 0.082),
+            darkM
+          );
+          mag.position.set(0, -0.125, -len * 0.52);
+          mag.rotation.x = isSmg ? 0.08 : 0.22;
+          g.add(mag);
+        }
+
+        // Optic / Sniper Scope
+        if (isSniper) {
+          const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.34, 8), darkM);
+          scope.rotation.x = Math.PI / 2;
+          scope.position.set(0, 0.115, -len * 0.36);
+          const lens = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.015), accM);
+          lens.position.set(0, 0.115, -len * 0.12);
+          g.add(scope, lens);
+        } else {
+          const sightFrame = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.08), darkM);
+          sightFrame.position.set(0, 0.095, -len * 0.22);
+          const dot = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.022), accM);
+          dot.position.set(0, 0.098, -len * 0.18);
+          g.add(sightFrame, dot);
+        }
 
         g.position.set(0.28, -0.25, -0.32);
       }

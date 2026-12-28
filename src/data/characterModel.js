@@ -1,4 +1,30 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+let cachedGLTF = null;
+let loadAttempted = false;
+
+/**
+ * Optional Sketchfab/Blender GLB loader:
+ * Place a rigged/static character at `public/models/operator.glb`
+ * and DRIX PVP will automatically load and clone it for operators.
+ */
+export function preloadOperatorGLB(url = '/models/operator.glb') {
+  if (loadAttempted) return Promise.resolve(cachedGLTF);
+  loadAttempted = true;
+  return new Promise((resolve) => {
+    const loader = new GLTFLoader();
+    loader.load(
+      url,
+      (gltf) => {
+        cachedGLTF = gltf;
+        resolve(gltf);
+      },
+      undefined,
+      () => resolve(null)
+    );
+  });
+}
 
 function makeFaceTexture() {
   const c = document.createElement('canvas');
